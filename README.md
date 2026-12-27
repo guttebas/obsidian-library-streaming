@@ -2,24 +2,33 @@
   <img src="banner.png" alt="Library banner" width="100%">
 </p>
 
-<h1 align="center">Library</h1>
+<h1 align="center">Library Streaming</h1>
 
 <p align="center">
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?logo=TypeScript&logoColor=FFF&style=flat-square" alt="TypeScript"></a>
   <a href="https://obsidian.md/"><img src="https://img.shields.io/badge/Obsidian-v1.8.7+-7C3AED?style=flat-square&logo=obsidian&logoColor=white" alt="Obsidian v1.8.7+"></a>
-  <a href="https://community.obsidian.md/plugins/library"><img src="https://img.shields.io/badge/Community%20Plugin-Published-7C3AED?style=flat-square&logo=obsidian&logoColor=white" alt="Community Plugin"></a>
-  <a href="https://github.com/venvk/obsidian-library-plugin/releases"><img src="https://img.shields.io/github/v/release/venvk/obsidian-library-plugin?style=flat-square&label=version&color=blue" alt="Version"></a>
-  <a href="https://github.com/venvk/obsidian-library-plugin/releases"><img src="https://img.shields.io/github/downloads/venvk/obsidian-library-plugin/total?style=flat-square&color=brightgreen" alt="Downloads"></a>
-  <a href="https://github.com/venvk/obsidian-library-plugin/stargazers"><img src="https://img.shields.io/github/stars/venvk/obsidian-library-plugin?style=flat-square&logo=github&color=f1c40f" alt="Stars"></a>
-  <a href="https://github.com/venvk/obsidian-library-plugin/blob/main/LICENSE"><img src="https://img.shields.io/github/license/venvk/obsidian-library-plugin?style=flat-square&color=orange" alt="License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-orange?style=flat-square" alt="License: MIT"></a>
 </p>
 
 <p align="center">
   Your movies, series, anime and manga, books and audiobooks, games, comics, music, YouTube videos, NFTs and trading cards as plain Markdown notes,<br>
   shown as a gallery of covers. Search a title, pick it, and the note fills itself in.
   <br><br>
-  <a href="https://community.obsidian.md/plugins/library">Install</a> · <a href="https://github.com/venvk/obsidian-library-plugin/wiki">Wiki</a> · <a href="https://github.com/venvk/obsidian-library-plugin/issues/new/choose">Report a bug</a>
+  <a href="#getting-started">Install</a> · <a href="https://github.com/venvk/obsidian-library-plugin">Original plugin</a> · <a href="https://github.com/venvk/obsidian-library-plugin/wiki">Original wiki</a>
 </p>
+
+> [!NOTE]
+> This is an unofficial, modified version of [Library](https://github.com/venvk/obsidian-library-plugin) by [venvk](https://github.com/venvk), based on 2.8.1. It is not maintained or endorsed by the original author.
+
+## What this version adds
+
+Which **subscription streaming services in Brazil** carry each movie and series, from [Movie of the Night](https://www.movieofthenight.com/):
+
+- The services appear on the cards in the Library tab and in the note's header.
+- They are looked up when you add a movie or series. Two commands refresh them later: **Refresh streaming services for current note** and **Refresh streaming services of all movies and series**.
+- Each note gets the properties `streaming`, `streamings`, `streaming_checked` and `streaming_country`.
+
+It needs a Movie of the Night API key, entered in the plugin's settings, and a title with an IMDb id. Only Brazil is supported, and rentals and purchases are left out.
 
 ## What it does
 
@@ -36,7 +45,9 @@ Works on desktop and mobile, in every Obsidian language. The [wiki](https://gith
 
 ## Getting started
 
-1. In Obsidian open **Settings**, then **Community plugins**, search for **Library**, install and enable it.
+This version is not in Obsidian's community plugins, so it is installed by hand:
+
+1. Clone [this repository](https://github.com/guttebas/obsidian-library-streaming) and in it run `npm install` and `npm run build`. Copy `main.js`, `manifest.json` and `styles.css` to `.obsidian/plugins/library-streaming/` in your vault, then enable **Library Streaming** under **Settings**, **Community plugins**. Disable the original Library first: the two are not meant to run together.
 2. Click the Library icon on the left sidebar and press **+** in the tab's header.
 3. Pick a kind, search, choose a result. Each kind gets its own category and folder, created with its first title.
 
@@ -96,29 +107,18 @@ Your library is plain notes and opens offline. Library goes online to search, re
 The services it contacts:
 
 - the sources above, plus IMDb and Wikipedia, for search, details, scores and covers;
+- Movie of the Night, which gets the IMDb id of your movies and series and your API key, for streaming services, if you add a key;
 - the accounts you connect, for import and sync. Nintendo requests pass through a third-party signing service, [nxapi-znca-api](https://github.com/samuelthomas2774/nxapi-znca-api), and the plugin asks first;
 - Return YouTube Dislike, for dislike counts;
 - blockchain explorers, public nodes and IPFS gateways, for the wallets you add;
 - YouTube, Vimeo and Dailymotion for trailers, and a social network when you press its share button.
 
-[Every host and what is sent to it](https://github.com/venvk/obsidian-library-plugin/wiki/Network-and-privacy).
+[Every host the original plugin contacts and what is sent to it](https://github.com/venvk/obsidian-library-plugin/wiki/Network-and-privacy).
 
-## Support
+## Credits and license
 
-Questions go to [Discussions](https://github.com/venvk/obsidian-library-plugin/discussions), bugs and ideas to [Issues](https://github.com/venvk/obsidian-library-plugin/issues/new/choose). Released under the [MIT License](LICENSE).
+Library was created by [venvk](https://github.com/venvk). To support the original work, see [its support section](https://github.com/venvk/obsidian-library-plugin#support).
 
-<a href="https://buymeacoffee.com/venvk"><img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=venvk&button_colour=BD5FFF&font_colour=ffffff&font_family=Inter&outline_colour=000000&coffee_colour=FFDD00" alt="Buy me a coffee" height="44"></a>
+Please report problems with the streaming features in [this repository](https://github.com/guttebas/obsidian-library-streaming/issues), not to the original author.
 
-<details>
-<summary>Crypto</summary>
-
-| Network | Address |
-| --- | --- |
-| EVM | `0xf9B4807E107f6f8Db79D86aCef6072A31d570201` |
-| Sui | `0x1d6989810ee7e55d43f65398253b02462b921e9ce8ad626b542929f02c3d3e9a` |
-| Sol | `2jmrmQrLVeUDFgHzSkHvHKBrmRJXes5X8h3GHXxrLaX6` |
-| BTC | `bc1q4pdlj35uev8r0rgncpmn999n3jvj472pppds6r` |
-| TON | `UQCphscY14j0AiRY1lGPciQjd9_XcRbUDyPLDxG4O1unEpgM` |
-| Tron | `TYhmDLfx7aGHL1ikmNN3t72oGB3DjBjydR` |
-
-</details>
+Released under the [MIT License](LICENSE), like the original.

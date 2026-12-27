@@ -163,6 +163,18 @@ export const I18N: Readonly<Record<SupportedLocale, Record<string, string>>> = {
 		'cmd.addContent': 'Add content',
 		'cmd.refresh': 'Refresh metadata for current note',
 		'cmd.refreshAll': 'Refresh metadata of all notes',
+		'cmd.refreshStreaming': 'Refresh streaming services for current note',
+		'cmd.refreshAllStreaming': 'Refresh streaming services of all movies and series',
+		'notice.streaming.updated': 'Streaming services updated: {name}',
+		'notice.streaming.progress': 'Checking streaming services: {done}/{total}',
+		'notice.streaming.done': 'Streaming services updated: {updated} of {total}',
+		'notice.streaming.running': 'Streaming services are already being refreshed',
+		'notice.streaming.none': 'No movies or series with an IMDb id',
+		'notice.streaming.noKey': 'Add your Movie of the Night API key in the settings',
+		'notice.streaming.refused': 'Movie of the Night refused the API key',
+		'notice.streaming.limited': 'Movie of the Night request limit reached. Try again later',
+		'notice.streaming.notFound': 'Movie of the Night does not have this title',
+		'notice.streaming.failed': 'Could not refresh streaming services',
 		'cmd.searchLibrary': 'Search your library',
 		'cmd.openLibrary': 'Open Library',
 		'cmd.rebuildLinks': 'Rebuild graph links',
@@ -37792,6 +37804,18 @@ export const I18N: Readonly<Record<SupportedLocale, Record<string, string>>> = {
 		'cmd.addContent': 'Adicionar conteúdo',
 		'cmd.refresh': 'Atualizar metadados da nota atual',
 		'cmd.refreshAll': 'Atualizar metadados de todas as notas',
+		'cmd.refreshStreaming': 'Atualizar serviços de streaming da nota atual',
+		'cmd.refreshAllStreaming': 'Atualizar serviços de streaming de todos os filmes e séries',
+		'notice.streaming.updated': 'Serviços de streaming atualizados: {name}',
+		'notice.streaming.progress': 'Consultando serviços de streaming: {done}/{total}',
+		'notice.streaming.done': 'Serviços de streaming atualizados: {updated} de {total}',
+		'notice.streaming.running': 'Os serviços de streaming já estão sendo atualizados',
+		'notice.streaming.none': 'Nenhum filme ou série com ID do IMDb',
+		'notice.streaming.noKey': 'Adicione sua chave da API do Movie of the Night nas configurações',
+		'notice.streaming.refused': 'O Movie of the Night recusou a chave da API',
+		'notice.streaming.limited': 'Limite de requisições do Movie of the Night atingido. Tente mais tarde',
+		'notice.streaming.notFound': 'O Movie of the Night não tem este título',
+		'notice.streaming.failed': 'Não foi possível atualizar os serviços de streaming',
 		'cmd.searchLibrary': 'Pesquisar na sua biblioteca',
 		'cmd.openLibrary': 'Abrir biblioteca',
 		'cmd.rebuildLinks': 'Reconstruir links do grafo',
@@ -45304,6 +45328,18 @@ export const I18N: Readonly<Record<SupportedLocale, Record<string, string>>> = {
 		'cmd.addContent': 'Adicionar conteúdo',
 		'cmd.refresh': 'Atualizar metadados da nota atual',
 		'cmd.refreshAll': 'Atualizar metadados de todas as notas',
+		'cmd.refreshStreaming': 'Atualizar serviços de streaming da nota atual',
+		'cmd.refreshAllStreaming': 'Atualizar serviços de streaming de todos os filmes e séries',
+		'notice.streaming.updated': 'Serviços de streaming atualizados: {name}',
+		'notice.streaming.progress': 'Consultando serviços de streaming: {done}/{total}',
+		'notice.streaming.done': 'Serviços de streaming atualizados: {updated} de {total}',
+		'notice.streaming.running': 'Os serviços de streaming já estão sendo atualizados',
+		'notice.streaming.none': 'Nenhum filme ou série com ID do IMDb',
+		'notice.streaming.noKey': 'Adicione sua chave da API do Movie of the Night nas configurações',
+		'notice.streaming.refused': 'O Movie of the Night recusou a chave da API',
+		'notice.streaming.limited': 'Limite de requisições do Movie of the Night atingido. Tente mais tarde',
+		'notice.streaming.notFound': 'O Movie of the Night não tem este título',
+		'notice.streaming.failed': 'Não foi possível atualizar os serviços de streaming',
 		'cmd.searchLibrary': 'Pesquisar na sua biblioteca',
 		'cmd.openLibrary': 'Abrir biblioteca',
 		'cmd.rebuildLinks': 'Reconstruir links do grafo',
@@ -45951,9 +45987,20 @@ export const DESCRIPTION_TITLES: string[] = [
 ]
 
 // The settings that hold an API key, a client id or a secret.
-export type ApiKeyName = 'omdbApiKey' | 'tmdbApiKey' | 'googleBooksApiKey' | 'rawgApiKey' | 'twitchClientId' | 'twitchClientSecret' | 'comicVineApiKey' | 'etherscanApiKey' | 'openseaApiKey' | 'numistaApiKey'
-export const API_KEY_NAMES: ApiKeyName[] = ['omdbApiKey', 'tmdbApiKey', 'googleBooksApiKey', 'rawgApiKey', 'twitchClientId', 'twitchClientSecret', 'comicVineApiKey', 'etherscanApiKey', 'openseaApiKey', 'numistaApiKey']
-
+export type ApiKeyName = 'omdbApiKey' | 'tmdbApiKey' | 'googleBooksApiKey' | 'rawgApiKey' | 'twitchClientId' | 'twitchClientSecret' | 'comicVineApiKey' | 'etherscanApiKey' | 'openseaApiKey' | 'numistaApiKey' | 'movieOfTheNightApiKey'
+export const API_KEY_NAMES: ApiKeyName[] = [
+	'omdbApiKey',
+'tmdbApiKey',
+'googleBooksApiKey',
+'rawgApiKey',
+'twitchClientId',
+'twitchClientSecret',
+'comicVineApiKey',
+'etherscanApiKey',
+'openseaApiKey',
+'numistaApiKey',
+'movieOfTheNightApiKey'
+]
 export interface ICategory {
 	name: string
 	typeValue: string
@@ -46003,6 +46050,7 @@ export interface ILibrarySettings {
 	// Parent of each category's English subfolder (Library/Movies); '' = vault root.
 	libraryFolder: string
 	omdbApiKey: string
+	movieOfTheNightApiKey: string
 	// NFT wallets, any chain, separated by commas or lines; Etherscan's key adds BNB and Taiko
 	nftWallets: Record<string, string>
 	etherscanApiKey: string
@@ -46144,6 +46192,7 @@ export interface ILibrarySettings {
 export const DEFAULT_SETTINGS: ILibrarySettings = {
 	categories: [],
 	libraryFolder: 'Library',
+	movieOfTheNightApiKey: '',
 	omdbApiKey: '',
 	nftWallets: {},
 	etherscanApiKey: '',

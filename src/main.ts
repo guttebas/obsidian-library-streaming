@@ -235,6 +235,16 @@ interface FolderMove {
 	to: string
 }
 const ENRICH_STEP_DELAY = 700
+// Between two notes of a streaming refresh, and how many failures in a row end it (the service is down).
+const STREAMING_STEP_DELAY = 300
+const STREAMING_MAX_FAILURES = 5
+
+// refused: a bad key; limited: too many requests or the quota is spent
+type StreamingOutcome = 'updated' | 'notFound' | 'noKey' | 'refused' | 'limited' | 'failed'
+
+interface StreamingShow {
+	streamingOptions?: Record<string, { type?: string; service?: { id?: string; name?: string } }[] | undefined>
+}
 // What the walk over existing notes was last needed for: the version that began to read something new from the
 // sources. Raised only with such a change, or every release would look up every title again.
 const ENRICH_REVISION = '2.7.8'
@@ -401,6 +411,7 @@ export default class LibraryPlugin extends Plugin {
 	private enrichRunning = false
 	private enrichAgain = false
 	private unloaded = false
+	private streamingRunning = false
 	private keySignatures: Record<string, string> = {}
 	private lightbox: Lightbox | null = null
 	// unfolded seasons per note; screen state only
@@ -619,6 +630,25 @@ export default class LibraryPlugin extends Plugin {
 			id: 'refresh-all-metadata',
 			name: tr('cmd.refreshAll'),
 			callback: () => { void this.refreshAll() }
+		})
+
+		this.addCommand({
+			id: 'refresh-streaming',
+			name: tr('cmd.refreshStreaming'),
+			checkCallback: (checking: boolean) => {
+				const file = this.app.workspace.getActiveFile()
+				const fm = file && !isTemplateFile(file.path) ? this.app.metadataCache.getFileCache(file)?.frontmatter : undefined
+				const id = fm ? this.imdbIdOf(fm) : null
+				if (!file || !id) return false
+				if (!checking) void this.refreshStreaming(file, id)
+				return true
+			}
+		})
+
+		this.addCommand({
+			id: 'refresh-all-streaming',
+			name: tr('cmd.refreshAllStreaming'),
+			callback: () => { void this.refreshAllStreaming() }
 		})
 
 		this.addCommand({
@@ -1208,6 +1238,12 @@ export default class LibraryPlugin extends Plugin {
 			const record = fm as Record<string, unknown>
 			this.applyMetaFields(record, meta)
 		})
+		if (
+			about &&
+			(category.contentType === 'movie' || category.contentType === 'series')
+		) {
+			void this.updateStreamingAvailability(file, sourceId)
+		}
 		// only a note added by hand is described at once: an import makes hundreds, and the background walk describes those
 		if (about && await this.describe(file, sourceId, category.contentType, meta.fields)) void this.persistSettings()
 		// a certificate's picture can be a signed link that soon expires (Skilljar): kept in the vault at once;
@@ -1219,6 +1255,95 @@ export default class LibraryPlugin extends Plugin {
 			else await this.localizeCover(file)
 		}
 		return file
+	}
+
+	// Where a title streams by subscription in Brazil. On any failure the note keeps what it had.
+	private async updateStreamingAvailability(file: TFile, sourceId: string): Promise<StreamingOutcome> {
+		const apiKey = this.apiKey('movieOfTheNightApiKey')
+		if (!apiKey) return 'noKey'
+		if (!/^tt\d+$/.test(sourceId)) return 'notFound'
+		try {
+			const response = await requestUrl({
+				url: `https://api.movieofthenight.com/v4/shows/${encodeURIComponent(sourceId)}?country=br`,
+				headers: { 'X-API-Key': apiKey, Accept: 'application/json' },
+				throw: false
+			})
+			if (response.status === 404) return 'notFound'
+			if (response.status === 401 || response.status === 403) return 'refused'
+			if (response.status === 429) return 'limited'
+			if (response.status !== 200) throw new Error(`HTTP ${String(response.status)}`)
+
+			const show = response.json as StreamingShow
+			const services: Record<string, boolean> = {}
+			const names = new Set<string>()
+			for (const option of show.streamingOptions?.br ?? []) {
+				if (option.type !== 'subscription' || !option.service?.id) continue
+				services[option.service.id] = true
+				if (option.service.name) names.add(option.service.name)
+			}
+			// not the reader's edit: the note keeps its modified time
+			await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+				fm.streaming = services
+				fm.streamings = [...names].join(', ')
+				fm.streaming_checked = new Date().toISOString().slice(0, 10)
+				fm.streaming_country = 'BR'
+			}, { mtime: file.stat.mtime })
+			return 'updated'
+		} catch (e) {
+			console.error('Library: streaming lookup error', file.path, e)
+			return 'failed'
+		}
+	}
+
+	private streamingNotice(outcome: Exclude<StreamingOutcome, 'updated'>): string {
+		return tr(`notice.streaming.${outcome}`)
+	}
+
+	private async refreshStreaming(file: TFile, imdbId: string): Promise<void> {
+		const outcome = await this.updateStreamingAvailability(file, imdbId)
+		new Notice(outcome === 'updated' ? tr('notice.streaming.updated', { name: file.basename }) : this.streamingNotice(outcome))
+	}
+
+	// Every movie and series note, the longest unchecked first: after a spent quota the next run goes on from there.
+	private async refreshAllStreaming(): Promise<void> {
+		if (this.streamingRunning) { new Notice(tr('notice.streaming.running')); return }
+		if (!this.apiKey('movieOfTheNightApiKey')) { new Notice(this.streamingNotice('noKey')); return }
+		const queue: { file: TFile; id: string; checked: string }[] = []
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			if (isTemplateFile(file.path)) continue
+			const fm = this.app.metadataCache.getFileCache(file)?.frontmatter
+			const id = fm ? this.imdbIdOf(fm) : null
+			if (fm && id) queue.push({ file, id, checked: toStr(fm.streaming_checked) })
+		}
+		if (queue.length === 0) { new Notice(tr('notice.streaming.none')); return }
+		queue.sort((a, b) => a.checked.localeCompare(b.checked))
+
+		this.streamingRunning = true
+		const total = formatNumber(queue.length)
+		const progress = new Notice(tr('notice.streaming.progress', { done: 0, total }), 0)
+		let updated = 0
+		let failures = 0
+		let stopped: Exclude<StreamingOutcome, 'updated'> | null = null
+		try {
+			for (const [index, { file, id }] of queue.entries()) {
+				const outcome = await this.updateStreamingAvailability(file, id)
+				if (this.unloaded) return
+				if (outcome === 'updated') updated++
+				failures = outcome === 'failed' ? failures + 1 : 0
+				if (outcome === 'noKey' || outcome === 'refused' || outcome === 'limited' || failures >= STREAMING_MAX_FAILURES) {
+					stopped = outcome === 'updated' ? null : outcome
+					break
+				}
+				progress.setMessage(tr('notice.streaming.progress', { done: formatNumber(index + 1), total }))
+				await this.pause(STREAMING_STEP_DELAY)
+				if (this.unloaded) return
+			}
+		} finally {
+			this.streamingRunning = false
+			progress.hide()
+		}
+		if (stopped) new Notice(this.streamingNotice(stopped))
+		new Notice(tr('notice.streaming.done', { updated: formatNumber(updated), total }))
 	}
 
 	// Steam library into Games: Playtime in hours per owned game; the store API limits requests per minute, so lookups are spaced
@@ -7202,9 +7327,25 @@ export default class LibraryPlugin extends Plugin {
 
 		// a token is a favorite or not, a video liked or disliked on YouTube: neither is scored
 		if (!video && toStr(fm.Source) !== NFT_SOURCE && toStr(fm.Source) !== CERTIFICATE_SOURCE) scores.appendChild(this.ratingStars(file, Number(myRating) || 0))
-		addScore('IMDb', ratingIMDB, 'is-imdb')
-		addScore(RATING_RT_ICON, ratingRT, 'is-rt')
-		addScore('RAWG', ratingRawg, 'is-rawg')
+			addScore('IMDb', ratingIMDB, 'is-imdb')
+			addScore(RATING_RT_ICON, ratingRT, 'is-rt')
+
+			const streamingValue = fm.streamings
+			const streamingNames = Array.isArray(streamingValue)
+			? streamingValue.map(v => String(v).trim()).filter(Boolean)
+			: typeof streamingValue === 'string'
+			? streamingValue.split(',').map(v => v.trim()).filter(Boolean)
+			: []
+
+			for (const name of streamingNames) {
+				scores.createSpan({
+					cls: 'note-header-streaming',
+					text: name,
+					attr: { title: name }
+				})
+			}
+
+			addScore('RAWG', ratingRawg, 'is-rawg')
 		addScore('Metacritic', ratingMc, 'is-mc')
 		addScore('BGG', fm['Rating BGG'] ? toStr(fm['Rating BGG']) : '', 'is-bgg')
 		addScore('Bangumi', fm['Rating Bangumi'] ? toStr(fm['Rating Bangumi']) : '', 'is-bangumi')

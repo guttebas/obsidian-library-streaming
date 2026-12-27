@@ -31,6 +31,7 @@ const FRONTMATTER_EXAMPLE = [
 
 type TextKey =
 	| "omdbApiKey"
+	| "movieOfTheNightApiKey"
 	| "googleBooksApiKey"
 	| "rawgApiKey"
 	| "tmdbApiKey"
@@ -456,6 +457,16 @@ export class LibrarySettingTab extends PluginSettingTab {
 					this.keyRow("settings.numista", "numistaApiKey", tr("settings.comicvine.placeholder")),
 					this.keyRow("settings.etherscan", "etherscanApiKey", tr("settings.rawg.placeholder")),
 					this.keyRow("settings.opensea", "openseaApiKey", tr("settings.rawg.placeholder")),
+
+					this.keyRow(
+						"",
+				 "movieOfTheNightApiKey",
+				 "API Key",
+				 {
+					 name: "Movie of the Night",
+					 desc: "Chave da API para consultar serviços de streaming disponíveis no Brasil."
+				 }
+					),
 				],
 			},
 			{
@@ -685,10 +696,15 @@ export class LibrarySettingTab extends PluginSettingTab {
 		draw();
 	}
 
-	private keyRow(prefix: string, key: ApiKeyName, placeholder: string): Row {
+	private keyRow(
+		prefix: string,
+		key: ApiKeyName,
+		placeholder: string,
+		labels?: { name: string; desc: string }
+	): Row {
 		return {
-			name: tr(`${prefix}.name`),
-			desc: tr(`${prefix}.desc`),
+			name: labels?.name ?? tr(`${prefix}.name`),
+			desc: labels?.desc ?? tr(`${prefix}.desc`),
 			render: (row) => {
 				this.textInput(row, key, placeholder);
 				const secrets = this.plugin.settings.keySecrets;

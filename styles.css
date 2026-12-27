@@ -382,7 +382,22 @@
 	font-size: 0.75em;
 	color: var(--text-muted);
 }
+.library-card .card-streamings {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 4px;
+	margin-top: 3px;
+}
 
+.library-card .card-streaming {
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: 0.68em;
+	line-height: 1.3;
+}
 .library-card .card-rating {
 	font-size: 0.85em;
 	font-weight: bold;
@@ -783,7 +798,17 @@ sort trigger, the chosen one in the accent colour. */
 	background: #fde4de;
 	color: #a51d04;
 }
-
+.note-header-wrap .note-header-streaming {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 8px;
+	border-radius: 4px;
+	background: var(--background-modifier-hover);
+	color: var(--text-normal);
+	font-size: 0.85em;
+	font-weight: 600;
+	white-space: nowrap;
+}
 .note-header-wrap .note-header-score.is-rawg {
 	background: #202020;
 	color: #fff;

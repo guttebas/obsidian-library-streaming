@@ -1028,6 +1028,23 @@ export class LibraryRenderer {
 			dateLabel = toStr(fm.Year)
 		}
 		if (dateLabel) info.createDiv({ cls: 'card-year', text: dateLabel })
+			const streamingValue = fm.streamings
+			const streamingNames = Array.isArray(streamingValue)
+			? streamingValue.map(v => String(v).trim()).filter(Boolean)
+			: typeof streamingValue === 'string'
+			? streamingValue.split(',').map(v => v.trim()).filter(Boolean)
+			: []
+
+			if (streamingNames.length > 0) {
+				const streamingEl = info.createDiv({ cls: 'card-streamings' })
+
+				for (const name of streamingNames) {
+					streamingEl.createSpan({
+						cls: 'card-streaming',
+						text: name
+					})
+				}
+			}
 
 		// a video: likes, dislikes and views where a score would be; your own like or dislike filled
 		if (video) this.renderVotes(info, fm)
