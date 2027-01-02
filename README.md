@@ -22,13 +22,16 @@
 
 ## What this version adds
 
-Which **subscription streaming services in Brazil** carry each movie and series, from [Movie of the Night](https://www.movieofthenight.com/):
+Which **streaming services in Brazil** carry each movie and series, from [Movie of the Night](https://www.movieofthenight.com/):
 
 - The services appear on the cards in the Library tab and in the note's header.
 - They are looked up when you add a movie or series. Two commands refresh them later: **Refresh streaming services for current note** and **Refresh streaming services of all movies and series**.
+- A service that only rents or sells the title has an asterisk: `Apple TV*`.
 - Each note gets the properties `streaming`, `streamings`, `streaming_checked` and `streaming_country`.
 
-It needs a Movie of the Night API key, entered in the plugin's settings, and a title with an IMDb id. Only Brazil is supported, and rentals and purchases are left out.
+It needs a Movie of the Night API key, entered in the plugin's settings, and a title with an IMDb id. Only Brazil is supported.
+
+**Books from an Amazon link.** Paste a book's Amazon link into the search to add that exact edition, with its cover, publisher, pages and ISBN. It reads the public product page, so it can stop working when Amazon changes the page or refuses the request.
 
 ## What it does
 
@@ -108,6 +111,7 @@ The services it contacts:
 
 - the sources above, plus IMDb and Wikipedia, for search, details, scores and covers;
 - Movie of the Night, which gets the IMDb id of your movies and series and your API key, for streaming services, if you add a key;
+- Amazon, for a book's page, when you paste its link or refresh its note;
 - the accounts you connect, for import and sync. Nintendo requests pass through a third-party signing service, [nxapi-znca-api](https://github.com/samuelthomas2774/nxapi-znca-api), and the plugin asks first;
 - Return YouTube Dislike, for dislike counts;
 - blockchain explorers, public nodes and IPFS gateways, for the wallets you add;

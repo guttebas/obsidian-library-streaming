@@ -1257,7 +1257,7 @@ export default class LibraryPlugin extends Plugin {
 		return file
 	}
 
-	// Where a title streams by subscription in Brazil. On any failure the note keeps what it had.
+	// Where a title streams in Brazil; a service that only rents or sells it is marked with an asterisk. On any failure the note keeps what it had.
 	private async updateStreamingAvailability(file: TFile, sourceId: string): Promise<StreamingOutcome> {
 		const apiKey = this.apiKey('movieOfTheNightApiKey')
 		if (!apiKey) return 'noKey'
@@ -1276,16 +1276,21 @@ export default class LibraryPlugin extends Plugin {
 			const show = response.json as StreamingShow
 			const services: Record<string, boolean> = {}
 			const names = new Set<string>()
+			const paid = new Set<string>()
 			for (const option of show.streamingOptions?.br ?? []) {
-				if (option.type !== 'subscription' || !option.service?.id) continue
+				if (!['subscription', 'rent', 'buy'].includes(option.type ?? '') || !option.service?.id) continue
 				services[option.service.id] = true
-				if (option.service.name) names.add(option.service.name)
+				if (option.service.name) (option.type === 'subscription' ? names : paid).add(option.service.name)
 			}
+			for (const name of paid) if (!names.has(name)) names.add(`${name}*`)
+			// the reader's own day: toISOString is UTC, already tomorrow in a Brazilian evening
+			const now = new Date()
+			const today = [String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
 			// not the reader's edit: the note keeps its modified time
 			await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
 				fm.streaming = services
 				fm.streamings = [...names].join(', ')
-				fm.streaming_checked = new Date().toISOString().slice(0, 10)
+				fm.streaming_checked = today
 				fm.streaming_country = 'BR'
 			}, { mtime: file.stat.mtime })
 			return 'updated'
